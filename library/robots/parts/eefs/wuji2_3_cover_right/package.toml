@@ -1,0 +1,133 @@
+id = "robots/parts/eefs/wuji2_3_cover_right"
+version = "0.1.0"
+kind = "eef"
+
+[frame]
+mount_face = "mount_face"
+approach = "-z"
+open = "+x"
+palm = "palm_site"
+thumb = "thumb_tip"
+side = "right"
+mirror = "robots/parts/eefs/wuji2_3_cover_left@0.1.0"
+
+[controllers.hand]
+joints = ["thumb_cmc_flex", "thumb_cmc_abd", "thumb_mcp", "thumb_ip", "index_mcp_flex", "index_mcp_abd", "index_pip", "index_dip", "middle_mcp_flex", "middle_mcp_abd", "middle_pip", "middle_dip", "ring_mcp_flex", "ring_mcp_abd", "ring_pip", "ring_dip", "pinky_mcp_flex", "pinky_mcp_abd", "pinky_pip", "pinky_dip"]
+
+[sources]
+"*" = "wuji2_3_cover_right.xml"
+
+[interface]
+role = "eef"
+frames = { mount = { link = "mount" }, tcp = { link = "palm" }, mount_face = { link = "mount", pose = [0, 0, 0, 0, 0.9238795325112867, 0.3826834323650898, 0] } }
+
+[[external]]
+name = "wuji_meshes"
+url = "github:wuji-technology/wuji-description"
+rev = "21af8a041ede95e8e8c9993db85a2dd7c4646e72"
+path = "hand2/hand2_3/body"
+mount = "."
+include = [
+    "meshes/right/cover/r_mount.STL",
+    "meshes/right/cover/r_wrist.STL",
+    "meshes/right/r_adductor_pollicis_cover.STL",
+    "meshes/right/r_hypothenar_cover.STL",
+    "meshes/right/r_index_finger_distal.STL",
+    "meshes/right/r_index_finger_middle.STL",
+    "meshes/right/r_index_finger_middle_cover.STL",
+    "meshes/right/r_index_finger_proximal.STL",
+    "meshes/right/r_index_finger_proximal_abd.STL",
+    "meshes/right/r_index_finger_proximal_abd_cover.STL",
+    "meshes/right/r_index_finger_tip_sensor_frame.STL",
+    "meshes/right/r_index_palm_cover.STL",
+    "meshes/right/r_middle_finger_distal.STL",
+    "meshes/right/r_middle_finger_middle.STL",
+    "meshes/right/r_middle_finger_middle_cover.STL",
+    "meshes/right/r_middle_finger_proximal.STL",
+    "meshes/right/r_middle_finger_proximal_abd.STL",
+    "meshes/right/r_middle_finger_proximal_abd_cover.STL",
+    "meshes/right/r_middle_finger_tip_sensor_frame.STL",
+    "meshes/right/r_middle_palm_cover.STL",
+    "meshes/right/r_midpalm_cover.STL",
+    "meshes/right/r_palm_index_cover.STL",
+    "meshes/right/r_palm_middle_cover.STL",
+    "meshes/right/r_palm_ring_cover.STL",
+    "meshes/right/r_pinky_distal.STL",
+    "meshes/right/r_pinky_middle.STL",
+    "meshes/right/r_pinky_middle_cover.STL",
+    "meshes/right/r_pinky_proximal.STL",
+    "meshes/right/r_pinky_proximal_abd.STL",
+    "meshes/right/r_pinky_proximal_abd_cover.STL",
+    "meshes/right/r_pinky_proximal_cover.STL",
+    "meshes/right/r_pinky_tip_sensor_frame.STL",
+    "meshes/right/r_ring_finger_distal.STL",
+    "meshes/right/r_ring_finger_middle.STL",
+    "meshes/right/r_ring_finger_middle_cover.STL",
+    "meshes/right/r_ring_finger_proximal.STL",
+    "meshes/right/r_ring_finger_proximal_abd.STL",
+    "meshes/right/r_ring_finger_proximal_abd_cover.STL",
+    "meshes/right/r_ring_finger_tip_sensor_frame.STL",
+    "meshes/right/r_ring_palm_cover.STL",
+    "meshes/right/r_thenar_cover.STL",
+    "meshes/right/r_thumb_distal.STL",
+    "meshes/right/r_thumb_middle.STL",
+    "meshes/right/r_thumb_middle_cover.STL",
+    "meshes/right/r_thumb_palm_cover.STL",
+    "meshes/right/r_thumb_proximal.STL",
+    "meshes/right/r_thumb_proximal_abd.STL",
+    "meshes/right/r_thumb_tip_sensor_frame.STL",
+    "meshes/right/visual_nails/r_index_finger_distal_black_remainder.STL",
+    "meshes/right/visual_nails/r_index_finger_distal_nail_cap.STL",
+    "meshes/right/visual_nails/r_middle_finger_distal_black_remainder.STL",
+    "meshes/right/visual_nails/r_middle_finger_distal_nail_cap.STL",
+    "meshes/right/visual_nails/r_pinky_distal_black_remainder.STL",
+    "meshes/right/visual_nails/r_pinky_distal_nail_cap.STL",
+    "meshes/right/visual_nails/r_ring_finger_distal_black_remainder.STL",
+    "meshes/right/visual_nails/r_ring_finger_distal_nail_cap.STL",
+    "meshes/right/visual_nails/r_thumb_distal_black_remainder.STL",
+    "meshes/right/visual_nails/r_thumb_distal_nail_cap.STL",
+]
+
+[[external]]
+name = "wuji_license"
+url = "github:wuji-technology/wuji-description"
+rev = "21af8a041ede95e8e8c9993db85a2dd7c4646e72"
+path = "."
+mount = "."
+include = ["LICENSE"]
+
+[files]
+"wuji2_3_cover_right.xml" = "repo:wuji2_3_cover_right.xml"
+"unienv/LICENSE" = "repo:unienv/LICENSE"
+"NOTICE" = "repo:NOTICE"
+
+[licenses]
+"wuji2_3_cover_right.xml" = "MIT"
+"meshes/**" = "MIT"
+"LICENSE" = "MIT"
+"unienv/LICENSE" = "Apache-2.0"
+"NOTICE" = "Apache-2.0"
+"manifest.json" = "Apache-2.0"
+"package.json" = "Apache-2.0"
+
+[attribution]
+pad_contact = "UniEnv: condim 4 at the grasp pads only. Uniform circular pressure patch, torsion = 2/3 * mu * r (fingers r=7.74 mm, mu=1, torsion=0.00516 m; thumb r=9.21 mm, mu=1, torsion=0.00614 m). Estimated radius from the smallest half-span of the compiled collision mesh in its MuJoCo principal frame; not a measured pressure footprint."
+base_color_source = "UniEnv 2.2 finish estimates carried over for equivalent materials. Nail colour from the 2.3 MJCF."
+material_reference = "https://raw.githubusercontent.com/wuji-technology/wuji-description/21af8a041ede95e8e8c9993db85a2dd7c4646e72/assets/readme/hand2-3-usd-cover.gif"
+material_variant = "Hand 2.3 Cover: black covers around exposed silver hardware with matte graphite nail caps. The official MJCF adds 21 bodies and 95.8 g to Bare."
+variant_reference = "https://github.com/wuji-technology/wuji-description/blob/21af8a041ede95e8e8c9993db85a2dd7c4646e72/README.md#choose-an-appearance"
+text = "Wuji Technology, Wuji Hand 2.3 Cover right side, MIT, from https://github.com/wuji-technology/wuji-description/tree/21af8a041ede95e8e8c9993db85a2dd7c4646e72/hand2/hand2_3/body. UniEnv normalizes names, mesh paths and visibility groups, adds the palm TCP, home, PBR finishes and torsional friction at the grasp pads. IMU frame retained without native telemetry. Original link inertias, joint limits, armatures, drives, collision meshes, masks and excludes retained."
+notices = ["LICENSE", "unienv/LICENSE", "NOTICE"]
+modified = ["wuji2_3_cover_right.xml"]
+frame_notes = "mount and tcp follow the physical wrist and palm with identity offsets. The right wrist-relative TCP basis is the left rotated 180° about z."
+upstream_model = "hand2/hand2_3/body/mjcf/right_with_cover.xml"
+upstream_model_sha256 = "fcdb900790812f9f873471c9adcf811776b128b3de58112dfae25c323e399e5e"
+
+[attribution.materials]
+matte_black = { base_color_linear = [0.024, 0.025, 0.027, 1.0], metallic = 0, roughness = 0.49, rationale = "Dark wrist and housings." }
+metal_silver = { base_color_linear = [0.965, 0.965, 0.965, 1.0], metallic = 0.935, roughness = 0.3, rationale = "Bright polished aluminium finger links." }
+sensor_pad = { base_color_linear = [0.012, 0.013, 0.015, 1.0], metallic = 0, roughness = 0.82, rationale = "Black tactile pads." }
+mount_black = { base_color_linear = [0.036, 0.036, 0.036, 1.0], metallic = 0, roughness = 0.55, rationale = "Black mounting adapter in the vendor Cover reference." }
+soft_rubber = { base_color_linear = [0.046, 0.046, 0.046, 1.0], metallic = 0, roughness = 0.79, rationale = "Compliant dark grey palm and finger pads." }
+visual_black_shell = { base_color_linear = [0.026, 0.026, 0.026, 1.0], metallic = 0, roughness = 0.53, rationale = "Black outer shell." }
+graphite_nail = { base_color_linear = [0.12, 0.13, 0.14, 1.0], metallic = 0, roughness = 0.82, rationale = "Vendor matte graphite grey nail caps." }
