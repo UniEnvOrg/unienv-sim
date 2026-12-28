@@ -811,7 +811,10 @@ def publish(reports_dir, suites, raw, pairings, started):
         previous = load_json(path) if path.exists() else {}
         report = archived_report(raw[name], name, job)
         current_ids = {row["id"] for row in report["results"]}
-        carried = [row for row in previous.get("results", ())
+        # Older reports mixed package probes into the kit. Keep their evidence,
+        # but results and counts must describe only this run's collected tests.
+        archive = previous.get("package_results", previous.get("results", ()))
+        carried = [row for row in archive
                    if row["id"].startswith("tests/") and row["id"] not in current_ids]
         if carried:
             for row in carried:
@@ -819,10 +822,7 @@ def publish(reports_dir, suites, raw, pairings, started):
                 revision = previous.get("source_commit") or previous.get("source_revision")
                 if revision:
                     row.setdefault("source_commit", revision)
-            report["results"].extend(carried)
-            counts = Counter(report["counts"])
-            counts.update(row["outcome"] for row in carried)
-            report["counts"] = dict(counts)
+            report["package_results"] = carried
         probes = {**previous.get("supplemental_probes", {}), **report.get("supplemental_probes", {})}
         if probes:
             report["supplemental_probes"] = probes

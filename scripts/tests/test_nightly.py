@@ -338,6 +338,32 @@ def test_deferred_full_run_preserves_snapshot_and_is_not_a_failure(tmp_path, mon
     assert "DEFERRED nightly" in capsys.readouterr().out
 
 
+@pytest.mark.parametrize("backend", ["blender", "ovphysx"])
+def test_publish_keeps_package_evidence_out_of_full_kit_counts(tmp_path, backend):
+    from unienv_sim.conformance.parity_evidence import complete_report
+
+    path = tmp_path / f"{backend}.json"
+    package = {"id": "tests/test_pixels.py::test_rect_disk_flux_and_size", "outcome": "passed"}
+    if backend == "blender":  # Legacy mixed report; OvPhysX has no previous file.
+        removed = {"id": "test_removed.py::test_old", "outcome": "passed"}
+        nightly.write_json(path, {"source_revision": "old", "results": [package, removed]})
+    job = {"timestamp": "now", "source_commit": "new", "status": "passed", "tier": "best effort",
+           "drift": {"status": "passed"}, "checks": {}}
+    raw = {"schema_version": 1, "exit_code": 0, "backends": {backend: {"enabled": True}},
+           "verification": {"full_kit": True, "backend_names": [backend], "collected": 2},
+           "counts": {"passed": 2}, "results": [
+               {"id": f"test_world.py::test_{i}", "backend": backend, "outcome": "passed"} for i in range(2)]}
+    for _ in range(2):  # Preserve the archive exactly once across publications.
+        nightly.publish(tmp_path, {backend: job}, {backend: raw}, [], "now")
+        report = nightly.load_json(path)
+        assert complete_report(report, backend)
+        assert report["results"] == raw["results"]
+        if backend == "blender":
+            assert report["package_results"] == [dict(package, source_commit="old", environment={})]
+        else:
+            assert "package_results" not in report
+
+
 def test_publish_scrubs_final_reports_without_changing_private_results(tmp_path, monkeypatch):
     monkeypatch.setenv("HOME", "/srv/staff/a.user")
     monkeypatch.setenv("CONDA_PREFIX", "/opt/conda/envs/lab")
@@ -360,10 +386,11 @@ def test_publish_scrubs_final_reports_without_changing_private_results(tmp_path,
     private = json.dumps((raw, job, pair))
     nightly.publish(tmp_path, {"mjwarp": job}, raw, [pair], "now")
     report = nightly.load_json(path)
-    current, carried = report["results"]
+    current, = report["results"]
+    carried, = report["package_results"]
     assert current["message"] == "<user>: ('<home>/.cache/x', '<tmp>/pytest-3/test_a/f.xml')"
     assert current["paths"] == ["packages/test.py", "<env>/bin/python", "<cache>/exports/x"]
-    assert current["seconds"] == 0.125 and report["counts"] == {"passed": 2}
+    assert current["seconds"] == 0.125 and report["counts"] == {"passed": 1}
     assert carried["path"] == "<tmp>/pytest-2/a"
     assert carried["environment"]["anchor_python"] == "<home>/.local/envs/lab/bin/python"
     assert report["supplemental_probes"]["old"]["path"] == "<home>/.cache/assets/test.obj"
