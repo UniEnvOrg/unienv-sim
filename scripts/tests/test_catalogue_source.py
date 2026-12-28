@@ -53,11 +53,7 @@ def published(tmp_path, monkeypatch, *, problem=None):
     digest = package_digest({name: row["sha256"] for name, row in files.items()})
     if problem == "hash absent":
         del files["package.json"]["sha256"]
-    parts = (
-        {}
-        if problem != "part"
-        else {"body": f"hf://{REPO}/objects/gso/missing@{VERSION}#{digest}"}
-    )
+    parts = {} if problem != "part" else {"body": f"hf://{REPO}/objects/gso/missing@{VERSION}#{digest}"}
     sidecar = json.dumps(
         {
             "id": PID,
@@ -101,9 +97,7 @@ def published(tmp_path, monkeypatch, *, problem=None):
         calls.append((req.url.host, lo, hi))
         if req.url.host == "example.org":
             assert HEAD in req.url.path and req.url.path.endswith("/package.zip")
-            return httpx.Response(
-                302, headers={"location": "https://storage.example.org/signed"}
-            )
+            return httpx.Response(302, headers={"location": "https://storage.example.org/signed"})
         if problem == "no range":
             return httpx.Response(200)
         return httpx.Response(
@@ -115,7 +109,7 @@ def published(tmp_path, monkeypatch, *, problem=None):
     client = httpx.Client(transport=httpx.MockTransport(request))
     monkeypatch.setattr(hub, "get_session", lambda: client)
     monkeypatch.setattr(
-        source, "git_blobs", lambda endpoint, repo, ids: [(oid, sidecar)] if ids else []
+        source, "git_blobs", lambda endpoint, repo, ids, revision: [(oid, sidecar)] if ids else []
     )
     return (
         str(root),
@@ -198,3 +192,31 @@ def test_large_blob_selection_uses_small_exact_batches(monkeypatch):
     ids = [f"{n:040x}" for n in range(33)]
     assert list(source.git_blobs("https://example.org", REPO, ids[::-1] + ids)) == ids
     assert [len(batch) for batch in batches] == [16, 16, 1]
+
+
+def test_filtered_pack_fetches_only_missing_blobs_again(monkeypatch):
+    calls = []
+    ids = [f"{n:040x}" for n in range(200)]
+
+    def fetch(endpoint, repo, batch, revision=None):
+        calls.append((revision, len(batch)))
+        for oid in batch[17:] if revision else batch:
+            yield oid, b"{}"
+
+    monkeypatch.setattr(source, "_uses_lfs", lambda *args: True)
+    monkeypatch.setattr(source, "_fetch_blobs", fetch)
+    assert sorted(dict(source.git_blobs("https://example.org", REPO, ids, HEAD))) == ids
+    assert calls == [(HEAD, 200), (None, 16), (None, 1)]
+
+
+def test_api_and_git_share_one_rolling_budget(monkeypatch):
+    clock = [0]
+    monkeypatch.setattr(source, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(source, "sleep", lambda seconds: clock.append(clock.pop() + seconds))
+    meter = source._Meter()
+    meter.reserve(230)
+    meter.reserve(5)
+    meter.request(httpx.Request("GET", "https://us.aws.cdn.hf.co/a?Signature=signed"))
+    assert clock[0] == 0
+    meter.request(httpx.Request("GET", "https://huggingface.co/a"))
+    assert clock[0] == 306

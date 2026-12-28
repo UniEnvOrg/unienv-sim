@@ -5,9 +5,12 @@ import json
 import os
 import re
 import subprocess
+from collections import deque
 from hashlib import sha1, sha256
 from pathlib import Path
 from tempfile import NamedTemporaryFile, TemporaryDirectory
+from threading import Lock
+from time import monotonic, sleep
 from zipfile import BadZipFile, ZipFile
 
 
@@ -64,20 +67,74 @@ def _blob(data):
     return sha1(b"blob %d\0" % len(data) + data).hexdigest()
 
 
-def git_blobs(endpoint, repo, ids):
-    """Fetch exactly these public JSON blobs. No branches, trees, credentials or LFS checkout."""
+class _Meter:
+    """One process-local sliding window for the Hub HTTP client and Git subprocesses."""
+
+    def __init__(self):
+        self.timestamps = deque()
+        self.lock = Lock()
+        self.git_requests = 0
+
+    def reserve(self, count=1):
+        with self.lock:
+            while True:
+                now = monotonic()
+                while self.timestamps and now - self.timestamps[0] >= 306:
+                    self.timestamps.popleft()
+                if len(self.timestamps) + count <= 235:
+                    self.timestamps.extend([now] * count)
+                    return
+                sleep(306 - (now - self.timestamps[0]))
+
+    def request(self, request):
+        # Presigned storage transfers are not Hub API requests.
+        if request.url.host not in {
+            "us.aws.cdn.hf.co",
+            "eu.aws.cdn.hf.co",
+            "cas-bridge.xethub.hf.co",
+            "cdn-lfs.hf.co",
+            "cdn-lfs-us-1.hf.co",
+            "cdn-lfs-eu-1.hf.co",
+        } or not ({k.lower() for k in request.url.params} & {"signature", "x-amz-signature"}):
+            self.reserve()
+
+
+meter = _Meter()
+
+
+def _uses_lfs(endpoint, repo, revision):
+    from huggingface_hub import get_session
+
+    attrs = get_session().get(f"{endpoint}/datasets/{repo}/raw/{revision}/.gitattributes", timeout=30)
+    tracked = {s.split()[0] for s in attrs.text.splitlines() if "filter=lfs" in s}
+    return attrs.status_code == 200 and {"*.zip", "*.webp", "*.webm"} <= tracked
+
+
+def git_blobs(endpoint, repo, ids, revision=None):
+    """Read public JSON blobs at an exact revision. Never check out files or smudge LFS pointers."""
     ids = sorted(set(ids))
     if not ids:
         return
     if not all(re.fullmatch("[0-9a-f]{40}", oid) for oid in ids):
         raise ValueError("Expected Git blob IDs")
+    if (
+        len(ids) > 128
+        and revision
+        and re.fullmatch("[0-9a-f]{40}", revision)
+        and _uses_lfs(endpoint, repo, revision)
+    ):
+        missing = set(ids)
+        for oid, data in _fetch_blobs(endpoint, repo, ids, revision):
+            missing.remove(oid)
+            yield oid, data
+        ids = sorted(missing)
     # The Hub did not return a packfile for large lists of wants. Keep each
     # request below 1 KiB and start without refs or negotiation history.
     for start in range(0, len(ids), 16):
         yield from _fetch_blobs(endpoint, repo, ids[start : start + 16])
 
 
-def _fetch_blobs(endpoint, repo, ids):
+def _fetch_blobs(endpoint, repo, ids, revision=None):
     with TemporaryDirectory() as root:
 
         def git(*args, data=None):
@@ -94,24 +151,40 @@ def _fetch_blobs(endpoint, repo, ids):
                     "GIT_CONFIG_NOSYSTEM": "1",
                     "GIT_TERMINAL_PROMPT": "0",
                     "GIT_LFS_SKIP_SMUDGE": "1",
+                    # Only the method count leaves this process. Do not print or log stderr.
+                    "GIT_TRACE_CURL": "1",
+                    "GIT_TRACE_CURL_NO_DATA": "1",
                 },
             )
+            if args[0] == "fetch":
+                requests = len(re.findall(rb"=> Send header: (?:GET|POST|HEAD) ", result.stderr))
+                meter.git_requests += requests
+                if requests > 5:
+                    meter.reserve(requests - 5)
             if result.returncode:
-                raise ValueError(
-                    f"Cannot read pinned JSON blobs from {repo} ({args[0]})"
-                )
+                raise ValueError(f"Cannot read pinned JSON blobs from {repo} ({args[0]})")
             return result.stdout
 
         git("init", "--bare", "--quiet")
-        git(
-            "fetch",
-            "--stdin",
+        # Charge before starting Git: a smart HTTP fetch normally costs two
+        # requests (advertisement and upload-pack). Reserve room for negotiation.
+        meter.reserve(5)
+        common = (
             "--no-tags",
             "--no-write-fetch-head",
             "--no-auto-maintenance",
             f"{endpoint}/datasets/{repo}.git",
-            data=("\n".join(ids) + "\n").encode(),
         )
+        if revision:
+            git("fetch", "--depth=1", "--filter=blob:limit=1m", *common, revision)
+            # Do not trigger a lazy fetch for any missing object. Fetch those
+            # explicitly in the same metered batches used for small selections.
+            local = set(
+                git("cat-file", "--batch-all-objects", "--batch-check=%(objectname)").decode().splitlines()
+            )
+            ids = [oid for oid in ids if oid in local]
+        else:
+            git("fetch", "--stdin", *common, data=("\n".join(ids) + "\n").encode())
         for oid in ids:
             data = git("cat-file", "blob", oid)
             if _blob(data) != oid:
@@ -171,12 +244,9 @@ class _Ranges:
             if (
                 reply.status_code != 206
                 or reply.headers.get("content-range") != f"bytes {span}/{self.size}"
-                or reply.headers.get("content-length", str(end - start))
-                != str(end - start)
+                or reply.headers.get("content-length", str(end - start)) != str(end - start)
             ):
-                raise ValueError(
-                    f"Expected exact archive range {span}, got HTTP {reply.status_code}"
-                )
+                raise ValueError(f"Expected exact archive range {span}, got HTTP {reply.status_code}")
             chunks = bytearray()
             for chunk in reply.iter_bytes():
                 if len(chunks) + len(chunk) > end - start:
@@ -228,9 +298,7 @@ class HubSource:
 
     def check_head(self):
         if self.api.repo_info(self.repo, repo_type="dataset").sha != self.revision:
-            raise ValueError(
-                f"Source HEAD moved for {self.repo}; expected {self.revision}"
-            )
+            raise ValueError(f"Source HEAD moved for {self.repo}; expected {self.revision}")
 
     def folder(self, pid, version):
         return None  # Published Hub cards take pictures only from the render store.
@@ -260,7 +328,7 @@ class HubSource:
         if paths:
             raise ValueError(f"Missing published sidecar: {next(iter(paths))}")
         if self.index["tier"] == "public":
-            blobs = git_blobs(self.api.endpoint, self.repo, missing)
+            blobs = git_blobs(self.api.endpoint, self.repo, missing, self.revision)
         else:
             # Keep the Hub's normal access checks for gated data.
             blobs = (
@@ -324,13 +392,9 @@ class HubSource:
                     revision=self.revision,
                     endpoint=self.api.endpoint,
                 )
-                headers = build_hf_headers(
-                    token=self.api.token if sidecar["tier"] == "nc" else False
-                )
+                headers = build_hf_headers(token=self.api.token if sidecar["tier"] == "nc" else False)
                 try:
-                    data = _package_json(
-                        _Ranges(url, archive.size, headers), expected.size
-                    )
+                    data = _package_json(_Ranges(url, archive.size, headers), expected.size)
                 except BadZipFile as exc:
                     raise ValueError(f"Invalid archive for {pid}@{version}") from exc
                 if data is not None:

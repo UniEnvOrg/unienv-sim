@@ -77,7 +77,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import gc
-from functools import lru_cache
+from functools import lru_cache, wraps
 from itertools import groupby
 import json
 import os
@@ -3216,6 +3216,27 @@ def _listed_stills(rerender, previous, frozen, recipe_key, record_at, store, rem
     return writes, list(updates)
 
 
+def _pace_hub(export):
+    @wraps(export)
+    def run(store, published_roots=(), *args, **kwargs):
+        if "hub" not in published_roots:
+            return export(store, published_roots, *args, **kwargs)
+        from _catalogue_source import meter
+        from huggingface_hub import get_session
+
+        before = meter.git_requests
+        hooks = get_session().event_hooks["request"]
+        hooks.append(meter.request)
+        try:
+            result = export(store, published_roots, *args, **kwargs)
+            result["git_http_requests"] = meter.git_requests - before
+            return result
+        finally:
+            hooks.remove(meter.request)
+    return run
+
+
+@_pace_hub
 def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo: str = RENDERS_REPO,
                 dry_run: bool = False, exclude=(), hold=(), stage_roots=(), *, live=False,
                 catalogue_seed=None, filament_pending=(), refresh_previous_frame=False, historic_frame_cards=(),
@@ -3385,7 +3406,7 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
         bases = {f"{MEDIA}/{c['id']}/{c['version']}" for c in cards}
         paths = {path: oid for path, (lfs, oid) in remote.items()
                  if not lfs and path.endswith(f"/{RECORD}") and path.rsplit("/", 2)[0] in bases}
-        blobs = dict(git_blobs(api.endpoint, repo, paths.values()))
+        blobs = dict(git_blobs(api.endpoint, repo, paths.values(), head))
         for path, oid in paths.items():
             record = json.loads(blobs[oid])
             records[path] = record if isinstance(record, dict) else None
