@@ -49,6 +49,7 @@ theme:
 
 extra_css:
   - unienv/unienv.css
+  - stylesheets/site.css
   - asset-library/viewer.css
 
 extra_javascript:
