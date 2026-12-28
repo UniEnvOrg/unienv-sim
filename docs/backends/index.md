@@ -19,7 +19,7 @@ Each backend is a plugin package. Pick one below, then check the features you ne
 | Backend | Package | Roles | Status on `main` |
 | --- | --- | --- | --- |
 | [MuJoCo](mujoco.md) | `unienv-sim-mujoco` | physics + render (`gl`, `filament`) | Available. |
-| [Genesis](genesis.md) | `unienv-sim-genesis` | physics + render (`raster`, `batch`, `nyx`) | Available. Rigid physics with fixed tendons and native IK; deformables in progress. |
+| [Genesis](genesis.md) | `unienv-sim-genesis` | physics + render (`raster`, `batch`, `nyx`) | Available. Rigid physics with fixed tendons and native IK; cloth, volumes, rods and particles. |
 | [MuJoCo Warp](mujoco-warp.md) | `unienv-sim-mjwarp` | physics + render (`raytrace`) | Available. Batched CUDA physics. |
 | [MJX](mjx.md) | `unienv-sim-mjx` | physics | Available. Pure JAX physics or the UniEnv stateful adapter. |
 | [Isaac Lab](isaac-lab.md) | `unienv-sim-isaaclab` | physics + render (`ovrtx`, `warp`, `optix`) | Newton or OvPhysX with OVRTX. Warp and OptiX on Newton. |

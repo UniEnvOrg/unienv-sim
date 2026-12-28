@@ -4,6 +4,9 @@ title: "UniEnv Sim: one scene, many simulators (design draft)"
 
 **Design draft** · **UniEnv** · **2026-12-06**
 
+!!! note "Historical design document"
+    This page records the original design. It may name old versions and describe plans that have since changed. For current behaviour, see [Concepts](../concepts/index.md) and [Backends](../backends/index.md).
+
 # UniEnv Sim: one scene, many simulators
 
 One scene description, one state, observation and action contract, and one control and visualization stack across MuJoCo, MJX, MuJoCo Warp, Genesis, Isaac Lab and Blender, while still letting a task use each simulator's own features.

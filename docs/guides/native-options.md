@@ -111,8 +111,8 @@ fallback; `host_substep_clamp` is a reserved explicit choice, not an implemented
 adapter. Exhausting the list without an available implementation refuses the
 feature. Native cannot be listed or disabled.
 
-The first adapter using this policy is rigid Isaac Lab Newton with its validated
-CUDA MJWarp runtime (Isaac Lab 3.0.0, Newton 1.6.1, MuJoCo Warp 3.12.0, Warp 1.17.0).
+The first adapter using this policy is rigid Isaac Lab Newton with its
+CUDA MJWarp runtime (last checked on Isaac Lab 3.0.0, Newton 1.6.1, MuJoCo Warp 3.12.0, Warp 1.17.0).
 For finite scalar limits from the canonical IR, it clips signed
 physical DOF velocities before every solver substep and after the final one,
 with link twists refreshed for the published state. This is an `approximated`

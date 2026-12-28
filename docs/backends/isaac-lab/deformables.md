@@ -104,7 +104,7 @@ dynamics across solvers.
   single synthetic triangle ID, so they cannot expose per-object segmentation.
   Split Newton Warp rendering does not support deformables. Split OVRTX supports
   [cloth only](#split-ovrtx-cloth).
-  On Isaac Lab 3.0.0 with fused OVRTX 0.5.1, sharply curved cloth can lose triangles in
+  Last checked on Isaac Lab 3.0.0 with fused OVRTX 0.5.1: sharply curved cloth can lose triangles in
   RGB, depth and IDs even with USD `doubleSided` set. The same
   probe saw 20,915 OVRTX hits and 56,223 Warp hits. The closed volume sometimes
   returned a deeper face. This is independent of flat versus smooth shading;

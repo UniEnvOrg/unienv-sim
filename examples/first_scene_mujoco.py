@@ -55,8 +55,8 @@ env = make_env(world, [
     CubeOnFloor(world, success_terminates=False, max_episode_steps=200),
 ])
 
-context, obs, info = env.reset(seed=0)               # the first reset builds and compiles the world
-# Spaces exist once the world is built, i.e. after the first reset.
+context, obs, info = env.reset(seed=0)               # a seeded first reset rebuilds with that seed
+# make_env built the world, so the spaces already exist before the reset.
 print(env.action_space.shape, env.action_space.metadata["actuator_names"])
 print("cube start:", obs["cube_pose"]["pose"][:, :3])
 for _ in range(50):                                   # one second: hold the arm, let the cube fall

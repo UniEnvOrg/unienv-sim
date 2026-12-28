@@ -122,7 +122,8 @@ props. Pairs already welded together are not counted.
 
 Single-hull objects can sink about **9 mm** on flat supports without
 multiCCD. With multiCCD, use a solver step of **2.5 ms or less**: at 2.5 ms
-median penetration fell to about **0.3 mm** in the park-slot study below.
+median penetration fell to about **0.3 mm** in the park-slot study below
+(measured on Newton 1.6.1).
 At 5 ms the median also improved, but fewer objects settled. The pose with
 the largest late root-z excursion reached about 5 mm penetration; the maximum
 across all poses and steps was 6.20 mm. The adapter warns once per world if
@@ -154,8 +155,7 @@ object can still count as settled.
 
 Without slots at 5 ms, the same hull went from 9.01 to 0.33 mm on Newton,
 versus 8.87 to 0.22 mm on CPU MuJoCo 3.12 with matched settings. This is
-not the distance-sign error discussed below. Study traces on the lab server:
-`/mnt/datadrive/usd-contact/` (`jitter2.log`, `worst.png`, `*-slot-3.0.0.npz`).
+not the distance-sign error discussed below.
 
 For rigid colliders the USD exporter writes **non-default**
 `ContactParams.backends["mujoco"]` values `solref`, `solimp`, `priority`,

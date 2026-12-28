@@ -28,13 +28,12 @@ release tags. No SSH deploy key or repository secret is needed.
 ## Building locally
 
 ```bash
-pip install -e "packages/unienv-sim[docs]" -e packages/unienv-sim-mujoco -e packages/unienv-sim-genesis \
-  -e packages/unienv-sim-mjwarp
+pip install -e "packages/unienv-sim[docs]" -e packages/unienv-sim-mujoco
 scripts/fetch_docs_theme.sh                 # the shared theme into .org-site/ (or pass a local checkout)
 mkdocs serve                                # or: mkdocs build --strict
 ```
 
-The backend packages are installed without their simulators: the support matrix only imports their light spec modules.
+This is what CI installs. No simulator is needed: the support matrix imports each backend's light spec module from the checkout.
 
 ## Generated content
 

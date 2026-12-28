@@ -35,18 +35,18 @@ python -m unienv_sim backends
 ```text
 genesis (unienv-sim-genesis 0.0.1): enabled
   physics: PhysicsCapabilities(parallel_envs='batched', devices=('cuda', 'cpu'), seeding='global', ...)
-  components: Contact, BodyProperties
+  components: Deformables, Particles, Contact, BodyProperties
   render: RenderCapabilities(renderers=('raster', 'batch', 'nyx'), ...)
-  contracts: {'World': '>=1,<2', 'Renderer': '>=1,<2', 'Contact': '>=1,<2', 'BodyProperties': '>=1,<2'}
+  contracts: {'World': '>=1,<2', 'Renderer': '>=1,<2', 'Contact': '>=1,<2', ...}
 mujoco (unienv-sim-mujoco 0.0.1): enabled
   physics: PhysicsCapabilities(parallel_envs='batched', devices=('cpu',), seeding='none', ...)
-  components: Contact, BodyProperties
+  components: Contact, SurfaceVelocity, Suction, BodyProperties, Deformables
   render: RenderCapabilities(renderers=('gl', 'filament'), ...)
-  contracts: {'World': '>=1,<2', 'Renderer': '>=1,<2', 'Contact': '>=1,<2', 'BodyProperties': '>=1,<2'}
-reference (unienv-sim 0.0.1): enabled
+  contracts: {'World': '>=1,<2', 'Renderer': '>=1,<2', 'Contact': '>=1,<2', ...}
+reference (unienv-sim 0.0.1): enabled [testing backend, not a simulator]
   ...
-reference-camera (unienv-sim 0.0.1): enabled
+reference-camera (unienv-sim 0.0.1): enabled [testing backend, not a simulator]
   ...
 ```
 
-(Lines shortened.)
+(Example with Genesis and MuJoCo installed; lines shortened.)

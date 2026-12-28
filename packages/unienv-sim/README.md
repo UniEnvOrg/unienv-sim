@@ -16,8 +16,8 @@ Run `python -m pytest packages/unienv-sim/tests` from the repository root for
 core unit tests. For the backend-parameterized contract checks, see
 [Backend conformance](#backend-conformance) below.
 
-See [`docs/design/index.md`](../../docs/design/index.md) for the design and
-planned simulator adapters.
+See [Backends](../../docs/backends/index.md) for the simulator adapters and
+[`docs/design/index.md`](../../docs/design/index.md) for the original design.
 
 ## Importing assets
 

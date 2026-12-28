@@ -13,12 +13,14 @@ pip install -e packages/unienv-sim                  # core + reference backend
 pip install -e "packages/unienv-sim-mujoco[sim]"    # MuJoCo
 pip install -e "packages/unienv-sim-genesis[sim]"   # optional: Genesis
 pip install -e "packages/unienv-sim-mjwarp[sim]"    # optional: MuJoCo Warp
+pip install -e "packages/unienv-sim-mjx[sim]"       # optional: MJX
 ```
 
-The core needs Python 3.10 or newer (Genesis: 3.12 or newer; Genesis and MuJoCo Warp run on CUDA GPUs).
+The core needs Python 3.10 or newer (Genesis and MJX: 3.12 or newer). MuJoCo Warp needs a CUDA GPU; Genesis and MJX can also run on CPU.
+[Isaac Lab](backends/isaac-lab.md) needs its own Python 3.12 environment, and [Blender](backends/blender.md)
+needs Python 3.13; their package READMEs give the install commands.
 The core installs [UniEnv](https://unienvorg.github.io/UniEnv/) 1.1.0 or newer
-from PyPI, which in turn installs [XBArray](https://unienvorg.github.io/XBArray/)
-1.1.0 or newer. Use matching UniEnv Sim revisions on the client and simulator
+and [XBArray](https://unienvorg.github.io/XBArray/) 1.2.0 or newer from PyPI. Use matching UniEnv Sim revisions on the client and simulator
 host.
 
 To import MJCF, mesh or USD files, or to use the browser viewer, add the matching extras. [Installation](installation.md) lists them and shows how to check which backends are installed.
@@ -29,8 +31,8 @@ Every environment is built in the same four steps:
 
 1. Describe the scene with a `SceneSpec`: robots, objects, cameras, physics settings. It is plain data.
 2. `make_world(scene, physics=..., num_envs=...)` checks the scene against the backend's declared capabilities and returns its `SimWorld`. Nothing is built yet.
-3. `make_env(world, nodes)` composes nodes (observations, actions, the task) into a UniEnv `WorldEnv`.
-4. `env.reset()` builds and compiles the world on first use; `env.step(action)` advances it by one control period.
+3. `make_env(world, nodes)` builds the world and composes nodes (observations, actions, the task) into a UniEnv `WorldEnv`.
+4. `env.reset()` starts an episode and returns the first observation; `env.step(action)` advances it by one control period.
 
 Everything is batched: `num_envs` is at least 1, and every observation, action and state field is shaped `(num_envs, ...)`.
 
@@ -91,7 +93,7 @@ success:    [ True  True]
 
 ![The first MuJoCo frame of env 0](img/first-scene-mujoco.png)
 
-Only the backend name changed between the two examples. The same scene also runs on [Genesis](backends/genesis.md#the-getting-started-scene-on-genesis) and [MuJoCo Warp](backends/mujoco-warp.md#the-getting-started-scene-on-mujoco-warp) by changing the backend name and passing `device="cuda"`; those backends return PyTorch tensors, which is why the task above uses the world's array backend (`self.backend`) instead of NumPy. The nodes, the task, the action and observation spaces and the state layout are the same contract on both.
+Both examples follow the same four steps with different scenes. The MuJoCo scene also runs on [Genesis](backends/genesis.md#the-getting-started-scene-on-genesis) and [MuJoCo Warp](backends/mujoco-warp.md#the-getting-started-scene-on-mujoco-warp) by changing the backend name and passing `device="cuda"`; those backends return PyTorch tensors, which is why the task above uses the world's array backend (`self.backend`) instead of NumPy. The nodes, the task, the action and observation spaces and the state layout follow the same contract on every backend.
 
 !!! note "Spaces are ready after construction"
     `make_world` checks the scene and selects the backend. `make_env` builds the scene and initializes node spaces without reading observations; `env.observation_space` and `env.action_space` are then available for any nodes that provide them. Pass the initial seed to `make_world` and call `env.reset()` to read the starting observation without rebuilding. Passing a seed to the first `env.reset(seed=...)` still reseeds build-time draws and therefore rebuilds.

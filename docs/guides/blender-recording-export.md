@@ -32,10 +32,11 @@ with Episode("runs/env-0-…") as episode:
 
 ### Record with MuJoCo and export in one process
 
-Install both adapters into the **same Python 3.13 environment**:
+From the repository root, install both adapters into the **same Python 3.13 environment**:
 
 ```sh
-python3.13 -m pip install 'unienv-sim-blender[sim]' 'unienv-sim-mujoco[sim]' 'mujoco==4.0.1'
+python3.13 -m pip install -e packages/unienv-sim -e 'packages/unienv-sim-blender[sim]' \
+  -e 'packages/unienv-sim-mujoco[sim]'
 ```
 
 For example, with a local `box.urdf` describing a free rigid body:

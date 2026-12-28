@@ -51,7 +51,7 @@
     <rect x="198" y="328" width="150" height="70" rx="8" fill="#ffffff" stroke="#9aa3ad"/><text x="210" y="352" class="t">MJX</text><text x="210" y="372" class="s">physics only</text><text x="210" y="388" class="s">FuncWorld (JAX)</text>
     <rect x="362" y="328" width="150" height="70" rx="8" fill="#ffffff" stroke="#9aa3ad"/><text x="374" y="352" class="t">MuJoCo Warp</text><text x="374" y="372" class="s">physics + render</text><text x="374" y="388" class="s">GPU · ray-traced cams</text>
     <rect x="526" y="328" width="150" height="70" rx="8" fill="#ffffff" stroke="#9aa3ad"/><text x="538" y="352" class="t">Genesis</text><text x="538" y="372" class="s">physics + render</text><text x="538" y="388" class="s">multi-physics · Nyx</text>
-    <rect x="690" y="328" width="150" height="70" rx="8" fill="#ffffff" stroke="#9aa3ad"/><text x="702" y="352" class="t">Isaac Sim / Lab</text><text x="702" y="372" class="s">physics + render</text><text x="702" y="388" class="s">PhysX / Newton · RTX</text>
+    <rect x="690" y="328" width="150" height="70" rx="8" fill="#ffffff" stroke="#9aa3ad"/><text x="702" y="352" class="t">Isaac Lab</text><text x="702" y="372" class="s">physics + render</text><text x="702" y="388" class="s">OvPhysX/Newton · RTX</text>
     <rect x="854" y="328" width="156" height="70" rx="8" fill="#ffffff" stroke="#9aa3ad"/><text x="866" y="352" class="t">Blender</text><text x="866" y="372" class="s">render only</text><text x="866" y="388" class="s">Cycles / EEVEE</text>
   </g>
 
