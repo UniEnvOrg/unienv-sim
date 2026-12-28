@@ -185,3 +185,16 @@ def test_csv_must_select_exact_defaults(tmp_path, monkeypatch):
         source.read_pins(csv)
     with pytest.raises(ValueError, match="published pin"):
         previews._published([remote], selection={PID: ("0.3.0", selection[PID][1])})
+
+
+def test_large_blob_selection_uses_small_exact_batches(monkeypatch):
+    batches = []
+
+    def fetch(endpoint, repo, ids):
+        batches.append(ids)
+        yield from ids
+
+    monkeypatch.setattr(source, "_fetch_blobs", fetch)
+    ids = [f"{n:040x}" for n in range(33)]
+    assert list(source.git_blobs("https://example.org", REPO, ids[::-1] + ids)) == ids
+    assert [len(batch) for batch in batches] == [16, 16, 1]

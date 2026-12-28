@@ -71,6 +71,13 @@ def git_blobs(endpoint, repo, ids):
         return
     if not all(re.fullmatch("[0-9a-f]{40}", oid) for oid in ids):
         raise ValueError("Expected Git blob IDs")
+    # The Hub did not return a packfile for large lists of wants. Keep each
+    # request below 1 KiB and start without refs or negotiation history.
+    for start in range(0, len(ids), 16):
+        yield from _fetch_blobs(endpoint, repo, ids[start : start + 16])
+
+
+def _fetch_blobs(endpoint, repo, ids):
     with TemporaryDirectory() as root:
 
         def git(*args, data=None):
