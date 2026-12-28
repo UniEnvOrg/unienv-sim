@@ -220,3 +220,28 @@ def test_api_and_git_share_one_rolling_budget(monkeypatch):
     assert clock[0] == 0
     meter.request(httpx.Request("GET", "https://huggingface.co/a"))
     assert clock[0] == 306
+
+
+def test_only_presigned_s3_uploads_are_exempt():
+    meter = source._Meter()
+    bucket = "https://bucket.s3.amazonaws.com/asset"
+    signed = "?X-Amz-Signature=test"
+    meter.request(httpx.Request("PUT", bucket + signed))
+    assert not meter.timestamps
+    for count, (method, url) in enumerate(
+        [
+            ("POST", "https://huggingface.co/repo.git/info/lfs/verify"),
+            ("POST", "https://huggingface.co/api/datasets/org/repo/commit/main"),
+            ("PUT", bucket),
+            ("PUT", bucket + "?X-Amz-Signature="),
+            ("PUT", bucket + "?Signature=test"),
+            ("PUT", "https://bucket.amazonaws.com.example.org/asset" + signed),
+            ("PUT", "https://notamazonaws.com/asset" + signed),
+            ("PUT", "http://bucket.s3.amazonaws.com/asset" + signed),
+            ("POST", bucket + signed),
+            ("GET", bucket + signed),
+        ],
+        start=1,
+    ):
+        meter.request(httpx.Request(method, url))
+        assert len(meter.timestamps) == count

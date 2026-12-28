@@ -70,6 +70,15 @@ def _blob(data):
 class _Meter:
     """One process-local sliding window for the Hub HTTP client and Git subprocesses."""
 
+    CDN_HOSTS = (
+        "us.aws.cdn.hf.co",
+        "eu.aws.cdn.hf.co",
+        "cas-bridge.xethub.hf.co",
+        "cdn-lfs.hf.co",
+        "cdn-lfs-us-1.hf.co",
+        "cdn-lfs-eu-1.hf.co",
+    )
+
     def __init__(self):
         self.timestamps = deque()
         self.lock = Lock()
@@ -87,16 +96,24 @@ class _Meter:
                 sleep(306 - (now - self.timestamps[0]))
 
     def request(self, request):
-        # Presigned storage transfers are not Hub API requests.
-        if request.url.host not in {
-            "us.aws.cdn.hf.co",
-            "eu.aws.cdn.hf.co",
-            "cas-bridge.xethub.hf.co",
-            "cdn-lfs.hf.co",
-            "cdn-lfs-us-1.hf.co",
-            "cdn-lfs-eu-1.hf.co",
-        } or not ({k.lower() for k in request.url.params} & {"signature", "x-amz-signature"}):
-            self.reserve()
+        # LFS upload URLs expire while waiting for the Hub budget. Only the
+        # signed storage PUT is exempt, not the Hub's batch or verify POST.
+        url = request.url
+        if (
+            request.method == "PUT"
+            and url.scheme == "https"
+            and url.host.endswith(".amazonaws.com")
+            and url.params.get("X-Amz-Signature")
+        ):
+            return
+        if (
+            request.method == "GET"
+            and url.scheme == "https"
+            and url.host in self.CDN_HOSTS
+            and {k.lower() for k in url.params} & {"signature", "x-amz-signature"}
+        ):
+            return
+        self.reserve()
 
 
 meter = _Meter()
