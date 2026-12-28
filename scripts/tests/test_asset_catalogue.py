@@ -279,3 +279,17 @@ def test_layout_upgrade_exact_stills_only_and_no_downgrade():
                     {**media, 'raster-pbr': {**media['raster-pbr'], 'render_key': 'b' * 64}}):
         with pytest.raises(ValueError, match='three exact geometry stills'):
             cat.prepare([{**current, 'media': invalid}], ready, v, repo=REPO, available=paths(current))
+
+
+def test_exact_selection_preserves_unlisted_cards_without_skipping_pin_checks():
+    old, newer = card(version='0.1.0'), card(version='0.2.0')
+    selected = card('objects/gso/box')
+    old['aliases'] = ['old reverse link']
+    inventory = versions(old, newer, selected)
+    options = dict(repo=REPO, available=paths(old, selected))
+    with pytest.raises(ValueError, match='materialize newest'):
+        cat.prepare([selected], [old], inventory, **options)
+    ready = cat.prepare([selected], [old], inventory, selection={selected['id']}, **options)
+    assert old in ready
+    with pytest.raises(ValueError, match='materialize newest'):
+        cat.prepare([selected], [dict(old, digest='b' * 64)], inventory, selection={selected['id']}, **options)

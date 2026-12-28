@@ -89,7 +89,6 @@ import subprocess
 import sys
 import tempfile
 import time
-import zipfile
 from dataclasses import dataclass
 from fnmatch import fnmatch
 from hashlib import sha256
@@ -325,7 +324,7 @@ FLOOR_ALBEDO = .72
 @dataclass(frozen=True)
 class Package:
     ref: str                 # exact local ref, e.g. local://objects/ycb/hammer@1.0.0
-    path: Path
+    path: Path | None
     metadata: dict
 
 
@@ -2215,34 +2214,39 @@ def _lighting_note(record: Path) -> str:
     return " ".join(filter(None, (visual, approximation)))
 
 
-def _published(roots, *, owners=None):
+def _published(roots, *, owners=None, selection=None):
     """{(id, version): (Package, sidecar)} for latest unyanked stable versions and their retained prerelease dependencies."""
     from _asset_catalogue import default_version, source_repos
+    from _catalogue_source import DirectorySource, HubSource
     from unienv_sim_assets.ref import AssetRef, Version, parse_ref
 
     def read(base, tier, pid, version, digest):
         if not _canonical(pid, version):
             raise SystemExit(f"export-docs: {base} lists a non-canonical package {pid!r}@{version!r}")
-        folder = base / "packages" / pid / version
-        sidecar = json.loads((folder / "sidecar.json").read_text(encoding="utf-8"))
+        folder = base.folder(pid, version)
+        sidecar = base.sidecar(pid, version)
         if sidecar.get("id") != pid or sidecar.get("version") != version:
             raise SystemExit(f"export-docs: {base} lists {pid!r}@{version!r} with sidecar id "
                              f"{sidecar.get('id')!r}@{sidecar.get('version')!r}; ids must be canonical and match")
         if sidecar.get("tier") != tier:
             raise SystemExit(f"export-docs: {pid}: sidecar tier disagrees with its mirror index")
         if sidecar["digest"] != digest:
+            if strict:
+                raise ValueError(f"{pid}@{version}: sidecar digest differs from the index")
             _say(f"{pid}@{version}: sidecar digest differs from the index; skipped")
             return None
-        metadata = {**_archived_metadata(folder, sidecar), "licenses": sidecar["file_licenses"],
+        metadata = {**_archived_metadata(base, sidecar), "licenses": sidecar["file_licenses"],
                     **{key: sidecar[key] for key in ("id", "version", "kind", "attribution", "parity")}}
         ref = str(AssetRef(pid, version, REPOS[sidecar["tier"]], digest))
         return Package(ref, folder, metadata), sidecar
 
+    roots = list(roots)
+    strict = selection is not None or any(isinstance(r, HubSource) for r in roots)
     found, mirrors = {}, {}
     pins = {}
     for root in roots:
-        base = Path(root.removeprefix("dir://")).expanduser()
-        index = json.loads((base / "index.json").read_text(encoding="utf-8"))
+        base = root if isinstance(root, HubSource) else DirectorySource(root)
+        index = base.index
         tier = index.get("tier")
         if tier not in REPOS or index.get("schema") != 1 or not isinstance(index.get("packages"), dict):
             raise SystemExit("export-docs: expected a schema 1 published mirror with a known tier")
@@ -2261,10 +2265,25 @@ def _published(roots, *, owners=None):
                         raise SystemExit(f"export-docs: {pid}: conflicting digest across same-tier mirrors")
     for roots in mirrors.values():
         for base, tier, index in roots:
+            wanted = {}
             for pid, versions in sorted(index.items()):
+                if selection is not None and pid not in selection:
+                    continue
                 version = default_version(v for v, row in versions.items() if row.get("yanked") is None)
-                if version is not None and (item := read(base, tier, pid, version, versions[version]["digest"])):
+                if version is None:
+                    continue
+                digest = versions[version]["digest"]
+                if selection is None or selection[pid] == (version, digest):
+                    wanted[pid, version] = digest
+            if isinstance(base, HubSource):
+                base.prefetch(wanted)
+            for (pid, version), digest in wanted.items():
+                if item := read(base, tier, pid, version, digest):
                     found.setdefault((pid, version), item)
+    if selection is not None:
+        for pid, (version, _) in selection.items():
+            if (pid, version) not in found:
+                raise ValueError(f"No matching published pin for {pid}@{version}")
     # A prerelease is not a card, but a stable assembly may still name it as an
     # exact dependency. Keep that published metadata for closure/attribution.
     queue = list(found.values())
@@ -2273,27 +2292,33 @@ def _published(roots, *, owners=None):
             pin = parse_ref(ref)
             key = _key(ref)
             repo = pin.repo if not pin.repo or "/" in pin.repo else f"UniEnvOrg/{pin.repo}"
-            # A target can have advanced since publication of a stable alias.
-            if (key in found or not pin.digest or not key[1]
-                    or (not Version.parse(key[1]).prerelease and "alias" not in sidecar.get("manifest", {}))):
+            if strict:
+                if (not pin.digest or not key[1] or not repo or pins.get((repo, *key)) != pin.digest
+                        or (sidecar["tier"] == "public" and repo != REPOS["public"])):
+                    raise ValueError(f"Missing or mismatched published part: {ref}")
+            elif (not pin.digest or not key[1]
+                  or (not Version.parse(key[1]).prerelease and "alias" not in sidecar.get("manifest", {}))):
+                continue
+            if key in found:
                 continue
             for base, tier, index in mirrors.get(repo, ()):
                 row = index.get(key[0], {}).get(key[1], {})
-                if row.get("digest") == pin.digest and (base / "packages" / key[0] / key[1] / "sidecar.json").is_file():
-                    if item := read(base, tier, *key, pin.digest):
-                        found[key] = item
-                        queue.append(item)
-                        break
+                if row.get("digest") != pin.digest:
+                    continue
+                if isinstance(base, DirectorySource) and not (base.folder(*key) / "sidecar.json").is_file():
+                    continue
+                if item := read(base, tier, *key, pin.digest):
+                    found[key] = item
+                    queue.append(item)
+                    break
+            if strict and key not in found:
+                raise ValueError(f"Missing published part: {ref}")
     return found
 
 
-def _archived_metadata(folder, sidecar):
+def _archived_metadata(base, sidecar):
     """The package's own package.json (name, description, annotations), read from its archive."""
-    for archive in sidecar.get("archives") or []:
-        with zipfile.ZipFile(folder / archive["name"]) as bundle:
-            if "package.json" in bundle.namelist():
-                return json.loads(bundle.read("package.json"))
-    return {}
+    return base.metadata(sidecar)
 
 
 def _canonical(pid, version) -> bool:
@@ -2339,7 +2364,7 @@ class _PublishedRecipe:
     digest: str  # hex, like frozen render keys
 
 
-def _hub_published(api, *, inventory=None, recipes=None) -> dict:
+def _hub_published(api, *, inventory=None, recipes=None, sources=None) -> dict:
     """Frozen render digests and, if requested, the exact source release governing each recipe.
 
     Verify repo-disjoint IDs before collapsing this tiered inventory. Only a 404 (no such repo
@@ -2356,7 +2381,16 @@ def _hub_published(api, *, inventory=None, recipes=None) -> dict:
     collected, pinned = [], {}
     for tier, repo in REPOS.items():
         try:
-            index = json.loads(Path(api.hf_hub_download(repo, "index.json", repo_type="dataset")).read_text(encoding="utf-8"))
+            options = {}
+            if sources is not None:
+                from _catalogue_source import HubSource
+
+                revision = api.repo_info(repo, repo_type="dataset").sha
+                if not re.fullmatch("[0-9a-f]{40}", revision or ""):
+                    raise ValueError(f"No exact head for {repo}")
+                options["revision"] = revision
+            path = api.hf_hub_download(repo, "index.json", repo_type="dataset", **options)
+            index = json.loads(Path(path).read_bytes())
         except Exception as exc:
             status = getattr(getattr(exc, "response", None), "status_code", None)
             if (isinstance(exc, (RepositoryNotFoundError, EntryNotFoundError)) and not isinstance(exc, GatedRepoError)
@@ -2370,6 +2404,8 @@ def _hub_published(api, *, inventory=None, recipes=None) -> dict:
         if (not isinstance(index, dict) or index.get("schema") != 1 or index.get("tier") != tier
                 or not isinstance(packages, dict) or any(not isinstance(versions, dict) for versions in packages.values())):
             raise SystemExit(invalid)
+        if sources is not None:
+            sources[repo] = HubSource(api, repo, revision, index)
         rows = [((pid, version), row) for pid, versions in packages.items() for version, row in versions.items()]
         for (pid, ver), row in rows:
             if (not _canonical(pid, ver) or not isinstance(row, dict)
@@ -2616,7 +2652,7 @@ def _card(package, sidecar, packages, store, files, stages=None, *, public_previ
     if alias:
         media_package, media_sidecar = packages.get(_key(part_pins[0]), (None, None))
     # Only read target media after verifying the exact dependency above.
-    roots = ([*([(media_package.path / "renders", Path.is_file)] if media_sidecar and digest else []),
+    roots = ([*([(media_package.path / "renders", Path.is_file)] if media_sidecar and digest and media_package.path else []),
               *([(store / digest, _committed)] if store and digest else [])] if public_preview else [])
     media = {}
     is_layout = meta.get("kind") == "layout"
@@ -3019,7 +3055,7 @@ def _published_mismatch(frozen, cards, folders, new, record_at, hub_key, *, keys
     return found
 
 
-def _hub_render_key(api, pid, version, recipes, cache):
+def _hub_render_key(api, pid, version, recipes, cache, sources=None):
     """Compute the exact indexed recipe's key; return None if any pin cannot be verified."""
     from unienv_sim_assets.ref import Version, parse_ref
 
@@ -3031,13 +3067,18 @@ def _hub_render_key(api, pid, version, recipes, cache):
         return cache[key]
     cache[key] = None  # Prevent cycles and cache failed lookups within this export.
     try:
-        path = api.hf_hub_download(pin.repo, f"packages/{pid}/{version}/sidecar.json", repo_type="dataset",
-                                   revision=pin.release)
+        name = f"packages/{pid}/{version}/sidecar.json"
+        if sources is None:
+            path = api.hf_hub_download(pin.repo, name, repo_type="dataset", revision=pin.release)
+            sidecar = json.loads(Path(path).read_bytes())
+        else:
+            # Still prove the indexed release's recipe, but read bytes only at the pinned source head.
+            item, = api.get_paths_info(pin.repo, [name], repo_type="dataset", revision=pin.release)
+            source = sources[pin.repo]
+            sidecar = source.sidecar(pid, version)
+            if item.path != name or source.blob_id(pid, version) != item.blob_id:
+                return None
     except Exception:  # noqa: BLE001 - an inaccessible indexed sidecar is not an alternate-tier lookup
-        return None
-    try:
-        sidecar = json.loads(Path(path).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
         return None
     if not isinstance(sidecar, dict) or (sidecar.get("id"), sidecar.get("version"), sidecar.get("tier"),
                                         sidecar.get("digest")) != (pid, version, pin.tier, f"sha256:{pin.digest}"):
@@ -3059,7 +3100,7 @@ def _hub_render_key(api, pid, version, recipes, cache):
         if (child is None or child.repo != repo or part.digest != f"sha256:{child.digest}"
                 or (pin.tier == "public" and child.tier != "public")):
             return None
-        child_key = _hub_render_key(api, part.id, part_version, recipes, cache)
+        child_key = _hub_render_key(api, part.id, part_version, recipes, cache, sources)
         if child_key is None:
             return None
         children.append(child_key)
@@ -3180,7 +3221,7 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                 catalogue_seed=None, filament_pending=(), refresh_previous_frame=False, historic_frame_cards=(),
                 refresh_motion=(), historic_motion_cards=(), refresh_gl_stills=False, historic_gl_cards=(),
                 refresh_filament_stills=False, adopt_filament_stills=False, support_only=(), preview_pending=None,
-                audit_all_render_records=False, rerender=None,
+                audit_all_render_records=False, rerender=None, published_pins=None,
                 max_files_per_commit: int = MAX_FILES_PER_COMMIT, readback: str = "metadata") -> dict:
     """Upload the displayed media of each package's latest stable version in bounded commits,
     then write the card snapshot with URLs pinned to the last media commit.
@@ -3198,13 +3239,28 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
         raise ValueError("readback must be metadata or full")
     if adopt_filament_stills and not refresh_filament_stills:
         raise SystemExit("export-docs: --adopt-filament-stills requires --refresh-filament-stills")
+    from _catalogue_source import git_blobs, read_pins
+
+    hub = "hub" in published_roots
+    if hub and (list(published_roots) != ["hub"] or not store or any(stage_roots)):
+        raise SystemExit("export-docs: --published hub requires --store, without mirrors or stages")
+    selection = read_pins(published_pins) if published_pins is not None else None
+    if selection and (not live or not published_roots or not store or any(stage_roots) or support_only or hold
+                      or exclude or catalogue_seed or rerender or refresh_gl_stills or refresh_filament_stills
+                      or refresh_previous_frame or refresh_motion or preview_pending is not None):
+        raise SystemExit("export-docs: use --published-pins with --published and --store alone")
     api = HfApi()
     head, remote = _remote(api, repo)
     inventory, recipes = [], {}
-    frozen = _hub_published(api, inventory=inventory, recipes=recipes)
+    sources = {} if hub else None
+    frozen = _hub_published(api, inventory=inventory, recipes=recipes, **({"sources": sources} if hub else {}))
     owners = catalogue.source_repos((pid, REPOS[tier]) for pid, _, tier, _, _ in inventory)
-    packages = _published(published_roots, owners=owners)
-    for package in discover():
+    if selection:
+        for pid, (version, digest) in selection.items():
+            if frozen.get((pid, version)) != digest.removeprefix("sha256:"):
+                raise SystemExit(f"export-docs: pin not on Hub: {pid}@{version}")
+    packages = _published(list(sources.values()) if hub else published_roots, owners=owners, selection=selection)
+    for package in (() if hub or selection else discover()):
         packages.setdefault(_key(package.ref), (package, None))
     if rerender and (not live or not store or packages or refresh_filament_stills or refresh_gl_stills
                      or refresh_previous_frame or refresh_motion or historic_gl_cards or historic_frame_cards
@@ -3263,6 +3319,8 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
     defaults = {pid: catalogue.default_version(row["version"] for row in rows) for pid, rows in versions.items()}
     latest = {}
     for (pid, version), entry in packages.items():  # the latest stable version; published wins a tie
+        if selection and (pid not in selection or version != selection[pid][0]):
+            continue  # automatic closure only
         if (pid, version) in supporting or any(fnmatch(pid, pattern) for pattern in exclude):
             continue
         ver = Version.parse(version)
@@ -3271,6 +3329,8 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
         rank = (ver.precedence, version, entry[1] is not None)
         if pid not in latest or rank > latest[pid][0]:
             latest[pid] = (rank, entry)
+    if selection and latest.keys() != selection.keys():
+        raise ValueError(f"Not current stable pins: {sorted(selection.keys() - latest.keys())}")
     files = {}
     stages = _stage_sidecars(stage_roots)
     cards = []
@@ -3309,7 +3369,7 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                          "frozen render folders cannot show this card's package (export from the published "
                          "package):\n  " + "\n  ".join(stale))
     hub_keys = {}
-    recipe_key = lambda pid, version: _hub_render_key(api, pid, version, recipes, hub_keys)
+    recipe_key = lambda pid, version: _hub_render_key(api, pid, version, recipes, hub_keys, sources)
     if off := _off_recipe(cards, frozen, held, recipe_key):
         # its parts as staged here are not the ones the published recipe pins: no folder of it may be written
         raise SystemExit("export-docs: these published versions' cards resolve parts other than the ones their "
@@ -3319,6 +3379,16 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
         if card["digest"] and frozen.get((card["id"], card["version"])) == card["digest"]:
             card["published"] = True
             card["snippet"]["local"] = None
+
+    if hub and selection and repo == RENDERS_REPO:
+        # As for sidecars, fetch only ordinary Git JSON blobs by their pinned IDs.
+        bases = {f"{MEDIA}/{c['id']}/{c['version']}" for c in cards}
+        paths = {path: oid for path, (lfs, oid) in remote.items()
+                 if not lfs and path.endswith(f"/{RECORD}") and path.rsplit("/", 2)[0] in bases}
+        blobs = dict(git_blobs(api.endpoint, repo, paths.values()))
+        for path, oid in paths.items():
+            record = json.loads(blobs[oid])
+            records[path] = record if isinstance(record, dict) else None
 
     def record_at(folder):  # the uploaded render.json of a class folder, or None
         path = f"{folder}/{RECORD}"
@@ -3424,7 +3494,7 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
     if rerender:
         previous = catalogue.load_previous(api, repo, head, remote)
         new, replaced = _listed_stills(rerender, previous, frozen, recipe_key, record_at, store, remote)
-    if live and store and not refresh_filament_stills and not rerender:
+    if live and store and not refresh_filament_stills and not rerender and not selection:
         # An explicitly approved historical correction still needs to land
         # even when a newer published version is the catalogue card. Derive
         # the current render key from the pinned Hub recipe, never a staged ref.
@@ -3700,13 +3770,30 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                                       "render_keys": sorted(pending)}}
             excluded_ids = ignored | {pid for pid in versions if any(fnmatch(pid, p) for p in exclude)}
             catalogue_cards = catalogue.prepare(cards, previous, versions, restricted_ids=restricted,
+                **({"selection": selection.keys()} if selection else {}),
                 deferrals=deferrals, repo=repo, available=remote.keys() | new.keys(), excluded=excluded_ids,
                 **({"preview_pending": preview_pending} if preview_pending is not None else {}))
             if rerender and {c["id"]: c for c in catalogue_cards} != {c["id"]: c for c in previous}:
                 raise ValueError("Listed refresh would change other card data")
             plan_commit = "0" * 40 if new or head is None else head
             document_options = {"excluded": excluded_ids, "previous": previous, "changed_media": new}
+            if selection:
+                old = {c["id"]: c for c in previous}
+                stale = [{"id": pid, "version": old[pid]["version"], "latest": defaults[pid]}
+                         for pid in sorted(old.keys() - selection.keys()) if old[pid]["version"] != defaults[pid]]
+                summary.update({"stale-unselected": stale, "stale-unselected-count": len(stale),
+                                "added": sorted(selection.keys() - old.keys())})
+                # Even the index's version picker for untouched cards stays at the previous snapshot.
+                if catalogue.INDEX in remote:
+                    for entry in json.loads(Path(prior_index).read_bytes())["assets"]:
+                        if entry["id"] not in selection:
+                            versions[entry["id"]] = entry["versions"]
             planned = catalogue.documents(catalogue_cards, versions, classes, repo, plan_commit, **document_options)
+            if selection:
+                summary["changed"] = sorted(c["id"] for path, data in planned.items() if path != catalogue.INDEX
+                                            for c in json.loads(data)["cards"] if c["id"] in old and c != old[c["id"]])
+                if unexpected := set(summary["changed"]) - selection.keys():
+                    raise ValueError(f"Changed unselected cards: {sorted(unexpected)}")
         except (OSError, ValueError, KeyError, TypeError) as exc:
             raise SystemExit(f"export-docs: refusing live catalogue: {exc}") from exc
         changed = {path: data for path, data in planned.items() if path not in remote or not _same(remote[path], data)}
@@ -3721,6 +3808,10 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                                   for c in catalogue_cards if (c["id"], c["version"]) in catalogue.CARD_COPY})
     batches = _media_batches(new, max_files_per_commit)
     summary["media_commit_files"] = [len(batch) for batch in batches]
+    if sources is not None:
+        summary["source_heads"] = {name: source.revision for name, source in sources.items()}
+        for source in sources.values():
+            source.check_head()
     if dry_run:
         return summary
     if head is None:
@@ -3728,6 +3819,8 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
         head, _ = _remote(api, repo)
 
     def commit_files(parent, writes, message):
+        for source in (sources or {}).values():
+            source.check_head()
         # parent_commit also guards the race between checking HEAD and writing.
         if api.repo_info(repo, repo_type="dataset").sha != parent:
             raise SystemExit(f"export-docs: unexpected HEAD before {message}; expected {parent}")
@@ -4163,7 +4256,8 @@ def main(argv=None):
     parser.add_argument("--support-only", action="append", default=[], metavar="PINNED_REF",
                         help="with --export-docs: use an exact already-catalogued dependency for closure only; "
                              "with --refresh-gl-stills also --hold its exact ID (no historic refresh)")
-    parser.add_argument("--published", help="A4 repos (dir://PATH, os.pathsep-separated; default: $UNIENV_SIM_ASSETS_PUBLISHED)")
+    parser.add_argument("--published", help="hub or dir://PATH mirrors (os.pathsep-separated; default: $UNIENV_SIM_ASSETS_PUBLISHED)")
+    parser.add_argument("--published-pins", type=Path, help="refresh only these exact CSV pins (id, version, digest)")
     parser.add_argument("--stages", help="release stage dirs whose sidecars give staged trees their parity rows "
                                          "(os.pathsep-separated; default: $UNIENV_SIM_ASSETS_STAGES)")
     args = parser.parse_args(argv)
@@ -4204,12 +4298,15 @@ def main(argv=None):
         return 0
     if args.parent_store or args.parent_renders_revision or args.parent_renders_git:
         parser.error("parent options require --reuse-stills-from-parent")
+    if args.published_pins and not args.export_docs:
+        parser.error("--published-pins requires --export-docs")
     if args.export_docs:
         value = args.published or os.environ.get("UNIENV_SIM_ASSETS_PUBLISHED", "")
         roots = [p for p in re.split(rf"{re.escape(os.pathsep)}(?!//)", value) if p]  # keeps dir://
         stage_roots = (args.stages or os.environ.get("UNIENV_SIM_ASSETS_STAGES", "")).split(os.pathsep)
         print(json.dumps(export_docs(store, roots, dry_run=args.dry_run, exclude=args.exclude, hold=args.hold,
                                      stage_roots=stage_roots, live=True, catalogue_seed=args.catalogue_seed,
+                                     **({"published_pins": args.published_pins} if args.published_pins else {}),
                                      max_files_per_commit=args.max_files_per_commit, readback=args.readback,
                                      filament_pending=args.filament_pending, support_only=args.support_only,
                                      **({"audit_all_render_records": True} if args.audit_all_render_records else {}),

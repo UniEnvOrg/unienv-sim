@@ -386,7 +386,7 @@ def link_designs(cards):
 
 
 def prepare(cards, previous, versions, *, restricted_ids=(), deferrals=None, repo, available, excluded=(),
-            preview_pending=None):
+            preview_pending=None, selection=None):
     """Merge a release delta against the live catalogue; do not downgrade or lose untouched cards."""
     owners = _version_owners(versions)
     restricted = set(restricted_ids)
@@ -415,6 +415,9 @@ def prepare(cards, previous, versions, *, restricted_ids=(), deferrals=None, rep
     filament = _deferral_keys(deferrals)
     approvals = preview_approval(preview_pending if preview_pending is not None else [])
     old_by_id = {c["id"]: c for c in previous}
+    if selection is not None:
+        if set(selection) != {c["id"] for c in cards} or old_by_id.keys() - checked.keys():
+            raise ValueError("Exact selection would drop or change unrelated cards")
     # Match unqualified resolver selection; prereleases are exact opt-ins, not default cards.
     for pid, card in checked.items():
         key = (pid, card["version"])
@@ -426,7 +429,7 @@ def prepare(cards, previous, versions, *, restricted_ids=(), deferrals=None, rep
                 card.pop(field, None)
         if key in CARD_COPY:
             card["title"], card["subtitle"] = CARD_COPY[key]
-        default = defaults[pid]
+        default = defaults[pid] if selection is None or pid in selection else card["version"]
         expected = live[pid][default]
         if default != card["version"] or expected["digest"] != f"sha256:{card['digest']}":
             raise ValueError(f"{pid}: materialize newest exact published stable version {default} before export")
@@ -442,6 +445,12 @@ def prepare(cards, previous, versions, *, restricted_ids=(), deferrals=None, rep
     if approvals:
         raise ValueError("Unused preview pending approvals must not be carried to a different release")
     link_designs(checked.values())
+    if selection is not None:
+        # Checks above still apply. Do not silently update copy, links, or media on any other card.
+        for pid in old_by_id.keys() - selection:
+            if pid in restricted and old_by_id[pid] != checked[pid]:
+                raise ValueError(f"{pid}: cannot carry an unselected NC card unchanged")
+            checked[pid] = deepcopy(old_by_id[pid])
     return list(checked.values())
 
 

@@ -12,7 +12,18 @@ For metadata-only patches, `--reuse-stills-from-parent` accepts `--parent-render
 
 For an inertial or collider change on a single-source object or fixture, select just the static OVRTX route (for example `--renderer isaaclab-newton.ovrtx`) and set `UNIENV_SIM_ASSET_HDRI` to the pinned studio file. Reuse requires identical visual content and files, home pose, standing rotation, framing points, camera, lighting and render recipe. Colliders must also match on links without visuals. Missing evidence, held or corrected visuals and fallback renders require fresh pictures. The receipt and release sidecar identify the parent pin, proof (`mass-only` or `collider-and-mass-only`), input hash and image SHA-256. Only the image is reused: G7 physics and G8 run again.
 
-Review `scripts/render_asset_previews.py --export-docs --dry-run --store <store> --published dir://<published-mirror>` before running without `--dry-run`. The report separates media operations from catalogue operations. Omit staged or withdrawn packages; if a published package is blocked by a known correction, explicitly exclude it until the exact render is available. A missing Filament still can be deferred only by approval for that exact render key (`--filament-pending <render-key>`), until GPU1 Vulkan pinning is verified. Missing stills in any other class or a missing referenced render fail the export.
+To export from the Hub without a package mirror, run:
+
+```sh
+python scripts/render_asset_previews.py --export-docs --dry-run --store "$STORE" \
+  --published hub --published-pins cards.csv --readback metadata --max-files-per-commit 2500
+```
+
+`cards.csv` has columns `id,version,digest`, one newest stable release per ID, with the full `sha256:` digest. Extra columns are ignored. Exact composition parts supply attribution and render keys, not extra cards. The plan lists and counts `stale-unselected` cards whose displayed release is older than today's default. Check these explicitly: the exporter leaves their cards and media unchanged. Without `--published-pins` the normal latest-version check applies to every card. Use exact pins separately from staging, exclusions and other refresh modes.
+
+Hub mode pins each source index, reads public sidecars by Git blob ID (Git must be installed), and reads the ZIP directory and `package.json` using HTTP ranges. It does not install packages or cache archives. It checks the file inventory against the published digest and the member against its SHA-256 before caching the JSON under the unienv-sim cache. A changed source head, missing part, missing hash, or server that ignores ranges stops the export. Release recipe checks still require the same sidecar at the indexed release. Gated sources require the usual access; only the render store supplies new pictures.
+
+Alternatively, review `scripts/render_asset_previews.py --export-docs --dry-run --store <store> --published dir://<published-mirror>` before running without `--dry-run`. The report separates media operations from catalogue operations. Omit staged or withdrawn packages; if a published package is blocked by a known correction, explicitly exclude it until the exact render is available. A missing Filament still can be deferred only by approval for that exact render key (`--filament-pending <render-key>`), until GPU1 Vulkan pinning is verified. Missing stills in any other class or a missing referenced render fail the export.
 
 The export writes and reads back the media before publishing `catalog/index.json` and its shards in one final commit. Media URLs use exact commits, and the browser pins all shards to the revision that supplied the live index. Release-specific previews or media commits can be compared without publishing the catalogue. For the one-time migration, `--catalogue-seed` takes a validated legacy snapshot; after the first catalogue commit the exporter reads the live catalogue and rejects a seed.
 

@@ -6,6 +6,7 @@ All notable changes to this repository will be documented in this file. All pack
 
 Nothing has been released yet; every package is at `0.0.1`. What is on `main`:
 
+- **Asset catalogue:** `--published hub` reads verified card metadata without a package mirror. Limit a refresh to exact releases with `--published-pins cards.csv`.
 - **OVRTX:** Small scenes use a 5 µm ray offset so that inserts directly behind glass remain visible. Large layouts keep 30 µm.
 - **USD export:** Portable glass with a uniform tint now refracts in OVRTX instead of looking frosted or opaque. The USD Preview fallback is unchanged.
 - **OVRTX:** Objects behind glass, such as the contents of a jar, are now visible in Isaac Lab renders and asset previews.
